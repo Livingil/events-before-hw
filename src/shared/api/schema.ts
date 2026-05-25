@@ -8,6 +8,12 @@ export const CreateEventSchema = z.object({
 
 export type CreateEventSchema = z.infer<typeof CreateEventSchema>;
 
-export const JoinEventSchema = z.object({
+export const EventIdSchema = z.object({
   id: z.number().int().positive(),
 });
+
+export const JoinEventSchema = EventIdSchema;
+export const LeaveEventSchema = EventIdSchema;
+export const UpdateEventSchema = EventIdSchema.merge(CreateEventSchema);
+
+export type UpdateEventSchema = z.infer<typeof UpdateEventSchema>;

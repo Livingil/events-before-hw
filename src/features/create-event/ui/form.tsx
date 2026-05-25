@@ -1,31 +1,75 @@
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+﻿import { zodResolver } from "@hookform/resolvers/zod";
 import { CreateEventSchema } from "@/shared/api";
+import { useEffect } from "react";
+import { useForm } from "react-hook-form";
 
-type CreateEventFormProps = {
-  onSubmit: (data: CreateEventSchema) => void;
+type EventFormValues = CreateEventSchema;
+type EventFormInput = {
+  title: string;
+  description?: string;
+  date: string;
 };
 
-export const CreateEventForm = ({ onSubmit }: CreateEventFormProps) => {
+type EventFormInitialValues = {
+  title: string;
+  description: string | null;
+  date: Date;
+};
+
+type EventFormProps = {
+  onSubmit: (data: EventFormValues) => void;
+  onCancel: () => void;
+  initialValues?: EventFormInitialValues;
+  submitText: string;
+  isSubmitting?: boolean;
+};
+
+const toDateInputValue = (date: Date) => {
+  const offsetDate = new Date(date);
+  offsetDate.setMinutes(date.getMinutes() - date.getTimezoneOffset());
+
+  return offsetDate.toISOString().slice(0, 10);
+};
+
+export const CreateEventForm = ({
+  onSubmit,
+  onCancel,
+  initialValues,
+  submitText,
+  isSubmitting,
+}: EventFormProps) => {
   const {
     register,
     handleSubmit,
+    reset,
     formState: { errors },
-  } = useForm<CreateEventSchema>({
+  } = useForm<EventFormInput, unknown, EventFormValues>({
     resolver: zodResolver(CreateEventSchema),
     mode: "onChange",
+    defaultValues: {
+      title: "",
+      description: "",
+      date: "",
+    },
   });
+
+  useEffect(() => {
+    if (!initialValues) {
+      return;
+    }
+
+    reset({
+      title: initialValues.title,
+      description: initialValues.description ?? "",
+      date: toDateInputValue(new Date(initialValues.date)),
+    });
+  }, [initialValues, reset]);
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
       <div className="space-y-12">
         <div>
-          <h2 className="text-base font-semibold leading-7 text-gray-900">
-            Событие
-          </h2>
-          <p className="mt-1 text-sm leading-6 text-gray-600">
-            Заполните форму для создания события
-          </p>
+          <h2 className="text-base font-semibold leading-7 text-gray-900">Событие</h2>
 
           <div className="mt-10 grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-6">
             <div className="sm:col-span-4">
@@ -45,9 +89,7 @@ export const CreateEventForm = ({ onSubmit }: CreateEventFormProps) => {
                 />
               </div>
               {errors.title && (
-                <p className="mt-3 text-sm leading-6 text-red-500">
-                  {errors.title.message}
-                </p>
+                <p className="mt-3 text-sm leading-6 text-red-500">{errors.title.message}</p>
               )}
             </div>
 
@@ -67,9 +109,7 @@ export const CreateEventForm = ({ onSubmit }: CreateEventFormProps) => {
                 />
               </div>
               {errors.description ? (
-                <p className="mt-3 text-sm leading-6 text-red-500">
-                  {errors.description.message}
-                </p>
+                <p className="mt-3 text-sm leading-6 text-red-500">{errors.description.message}</p>
               ) : (
                 <p className="mt-3 text-sm leading-6 text-gray-600">
                   Напишите несколько предложений о предстоящем мероприятии
@@ -93,9 +133,7 @@ export const CreateEventForm = ({ onSubmit }: CreateEventFormProps) => {
                 />
               </div>
               {errors.date && (
-                <p className="mt-3 text-sm leading-6 text-red-500">
-                  {errors.date.message}
-                </p>
+                <p className="mt-3 text-sm leading-6 text-red-500">{errors.date.message}</p>
               )}
             </div>
           </div>
@@ -106,14 +144,16 @@ export const CreateEventForm = ({ onSubmit }: CreateEventFormProps) => {
         <button
           type="button"
           className="text-sm font-semibold leading-6 text-gray-900"
+          onClick={onCancel}
         >
           Отмена
         </button>
         <button
           type="submit"
-          className="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+          className="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-60"
+          disabled={isSubmitting}
         >
-          Создать
+          {submitText}
         </button>
       </div>
     </form>
